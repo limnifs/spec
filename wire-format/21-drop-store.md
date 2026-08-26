@@ -81,9 +81,11 @@ record count equals the count of drops whose representations point at
 this slab; readers MAY validate this against the manifest's slab index.
 
 Byte-level layout: see [bit-level/31-drop-record.md](../bit-level/31-drop-record.md).
-Total record width: 32 + 4 + 3 + 1 + 4 + 4 = 48 bytes (the
+Total record width: 32 + 4 + 3 + 1 + 4 + 4 + 1 + 1 = 50 bytes (the
 `representation` triple is encoded as three contiguous u8 fields:
-codec, aead, ec).
+codec, aead, ec; a trailing `dict_id` byte and a `flags` byte close
+the record — `flags` bit0 marks the drop's window as a seekable
+container per [bit-level/48-seekable-container.md](../bit-level/48-seekable-container.md)).
 
 #### 3.4 Solid windows
 
