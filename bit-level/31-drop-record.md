@@ -1,7 +1,7 @@
 # 31 — Drop record (bit-level)
 
 - **Source:** [§3.3 Drop records](../wire-format/21-drop-store.md)
-- **Total width:** 48 bytes (fixed)
+- **Total width:** 50 bytes (fixed)
 - **Alignment:** immediately follows the slab header (offset 56 within
   the slab); subsequent drop records are packed contiguously in
   declaration order.
@@ -21,8 +21,10 @@ extract the drop's bytes from the decompressed solid window.
 | 39 | 1 | solid_window_index | u8 | — | index of the solid window containing this drop's bytes |
 | 40 | 4 | offset_in_window | u32 | LE | byte offset within the decompressed solid window |
 | 44 | 4 | len_in_window | u32 | LE | byte length within the decompressed solid window |
+| 48 | 1 | dict_id | u8 | — | 0xFF = no dictionary; 0..254 = index into `dictionary_section` (§5.7) |
+| 49 | 1 | flags | u8 | — | bit0 = SEEKABLE: the window bytes are a seekable container ([48-seekable-container](48-seekable-container.md)); bits 1..7 reserved, MUST be 0 |
 
-Total: 32 + 4 + 3 + 1 + 4 + 4 = **48 bytes**.
+Total: 32 + 4 + 3 + 1 + 4 + 4 + 1 + 1 = **50 bytes**.
 
 ## Bit-position diagram
 
@@ -32,13 +34,15 @@ Byte  0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
      |<------------------------- drop_id (32 bytes) ----------------------->|
      +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
 
-...  30  31  32  33  34  35  36  37  38  39  40  41  42  43  44  45  46  47
-     +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
-     |  drop_id (cont'd) |<- pt_len ->|<- repr (3) ->|swi|<- offset ->|<- len --->|
-     |                   | u32 LE     | codec aead ec|u8 | u32 LE     | u32 LE    |
-     +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
-                                                39   40          44          48
+...  30  31  32  33  34  35  36  37  38  39  40  41  42  43  44  45  46  47  48  49
+     +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+     |  drop_id (cont'd) |<- pt_len ->|<- repr (3) ->|swi|<- offset ->|<- len ->|dic|flg|
+     |                   | u32 LE     | codec aead ec|u8 | u32 LE     | u32 LE  |u8|u8 |
+     +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+                                                39   40          44        48  49  50
 ```
+
+`dic` is `dict_id`; `flg` is `flags`.
 
 Each cell is one byte. `swi` is `solid_window_index`.
 
@@ -97,6 +101,28 @@ window identified by `solid_window_index`. The offset is relative
 to the start of the window's plaintext content, not to the slab's
 header.
 
+### dict_id (byte 48, u8)
+
+Dictionary reference for dict-aided decompression. 0xFF (`NO_DICT`)
+means the drop was compressed standalone; 0..254 indexes an entry in
+the manifest's `dictionary_section` (§5.7) whose raw bytes the
+reader feeds to the codec's dictionary decompression path. A drop
+referencing an id with no matching section entry is `Corrupt`.
+
+### flags (byte 49, u8)
+
+Record flags. Bit assignments:
+
+| Bit | Name | Meaning |
+|---|---|---|
+| 0 | SEEKABLE | The drop's window bytes are a seekable container — independent codec frames plus a footer index — per [48-seekable-container](48-seekable-container.md). |
+| 1..7 | reserved | MUST be 0. Non-zero reserved bits are `UnsupportedFeature`. |
+
+A SEEKABLE drop MUST NOT carry a dictionary (`dict_id` MUST be
+0xFF): frame independence and trained dictionaries are not
+combinable (dictionary wins cross-frame context; containers win
+bounded random access — a writer picks one per drop).
+
 ### len_in_window (bytes 44..48, u32 LE)
 
 Byte length of this drop's representation within the decompressed
@@ -113,8 +139,11 @@ exceed the solid window's total length. Out-of-bounds reads are
 
 A `DropRecord` is structurally valid iff:
 
-1. The input is at least 48 bytes long. Shorter inputs return
-   `CoreError::TooShort { have, need: 48 }`.
+1. The input is at least 50 bytes long. Shorter inputs return
+   `CoreError::TooShort { have, need: 50 }`.
+1b. Reserved flag bits (1..7) are zero. Otherwise `UnsupportedFeature`.
+1c. If `flags` bit0 (SEEKABLE) is set, `dict_id` is 0xFF. Otherwise
+    `UnsupportedFeature`.
 2. `plaintext_len` does not exceed the configured drop-size ceiling
    (default 64 MiB). Otherwise `Corrupt`.
 3. `representation.aead` is `0x00` if the slab's `crypto_hint` is
