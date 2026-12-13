@@ -32,7 +32,8 @@ Total fixed prefix: **41 bytes**.
 | 0 | `0x01` | `ATIME_PRESENT` | `atime_ns` field follows (8 bytes) |
 | 1 | `0x02` | `HAS_XATTRS` | xattr block follows after optional atime |
 | 2 | `0x04` | `INLINE_DATA` | For regular files: inline data is present in the content handle |
-| 3–7 | `0xF8` | reserved | MUST be zero; readers reject nonzero with `Corrupt` |
+| 3 | `0x08` | `SHARED_INLINE` | Inline data is a u32 index into the metadata blob's shared inline table |
+| 4–7 | `0xF0` | reserved | MUST be zero; readers reject nonzero with `Corrupt` |
 
 When `ATIME_PRESENT` is clear, readers treat `atime` reads as
 returning `mtime_ns` (§4.5).
@@ -62,6 +63,39 @@ Each `XAttr` entry:
 | 5 | `key_len` | key | bytes | — | UTF-8, no NUL bytes |
 | 5+`key_len` | 4 | value_len | u32 | LE | byte length of the value |
 | 9+`key_len` | `value_len` | value | bytes | — | arbitrary |
+
+### Reserved `limnifs.meta.*` superset keys (namespace `0x02`)
+
+Platform-specific metadata beyond POSIX mode/uid/gid/mtime/ctime/atime
+rides inside the existing xattr block under namespace `0x02` (`system`)
+with keys prefixed `limnifs.meta.`. Carrying them in the existing xattr
+block preserves 100% compatibility with v1 readers (`flags` reserved
+bits stay zero; v1 readers parse and retain unknown xattrs opaquely)
+and compresses repeated key names inside the Brotli metadata blob.
+
+| Key | Value layout | Platforms | Notes |
+|---|---|---|---|
+| `limnifs.meta.birthtime` | `u64 LE` (8 bytes) | macOS, Windows, Linux (`statx`) | File creation time, nanoseconds since Unix epoch |
+| `limnifs.meta.bsd_flags` | `u32 LE` (4 bytes) | macOS, BSD | `st_flags` (`UF_IMMUTABLE`, `UF_HIDDEN`, `UF_NODUMP`, etc.) |
+| `limnifs.meta.win_attrs` | `u32 LE` (4 bytes) | Windows | `FILE_ATTRIBUTE_*` bitmask (hidden, system, readonly, archive, etc.) |
+| `limnifs.meta.win_sd` | opaque bytes | Windows | Self-relative `SECURITY_DESCRIPTOR` |
+| `limnifs.meta.acl` | `[kind: u8][raw bytes]` | macOS, Linux, BSD, NFSv4 | `kind`: `0x01` = POSIX access, `0x02` = POSIX default, `0x03` = Darwin ACL, `0x04` = NFSv4 ACL |
+| `limnifs.meta.ads.<name>` | opaque bytes | Windows | NTFS Alternate Data Stream `<name>` |
+
+Normative rules:
+
+1. **Never drop unknown-platform attributes**: tools rewriting,
+   flattening, adopting, or layering an image MUST preserve all xattrs
+   (both user xattrs such as `com.apple.ResourceFork` /
+   `security.capability` and `limnifs.meta.*` entries) verbatim even
+   when running on a different OS.
+2. **Never write `limnifs.meta.*` as literal OS xattrs**: extractors
+   MUST intercept `namespace == 0x02` entries whose key starts with
+   `limnifs.meta.` and either apply them through the target OS's native
+   syscall or record them as unapplied in a fidelity report.
+3. **Unknown `limnifs.meta.*` subkeys**: readers MUST retain them
+   opaquely and MUST NOT fail closed — forward-compatible for future
+   superset fields.
 
 ## Content handle (variable, type-dependent)
 
@@ -143,7 +177,7 @@ Pipe or socket identifier.
 An inode is valid iff:
 
 1. At least 41 bytes available for the fixed prefix.
-2. `flags & 0xF8 == 0` (reserved bits clear). Otherwise: `Corrupt`.
+2. `flags & 0xF0 == 0` (reserved bits clear). Otherwise: `Corrupt`.
 3. `mode` encodes a valid POSIX file type (`S_IFREG`, `S_IFDIR`,
    `S_IFLNK`, `S_IFBLK`, `S_IFCHR`, `S_IFIFO`, `S_IFSOCK`). Unknown
    types: `Corrupt`.

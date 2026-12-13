@@ -81,6 +81,17 @@ Extended attributes are `(namespace, key, value)` triples:
 Readers MUST enforce the namespace policy of the host OS (e.g.,
 `security.SELinux` requires privilege).
 
+Platform-specific metadata superset fields (birthtime, BSD `st_flags`,
+Windows `FILE_ATTRIBUTE_*`, self-relative security descriptors, ACLs,
+and NTFS alternate data streams) ride under `namespace = 0x02`
+(`system`) with keys prefixed `limnifs.meta.` (see
+[bit-level/33-inode.md](../bit-level/33-inode.md)). This preserves
+v1-reader compatibility without burning inode flag bits: v1 readers
+parse and retain unknown xattrs opaquely, image rewriters MUST never
+drop unknown-platform attributes, and extractors report cross-OS
+fidelity losses explicitly rather than writing `limnifs.meta.*` as
+literal host xattrs.
+
 #### 4.5 atime omission
 
 Some images omit `atime` to save space (write-heavy workloads). When
