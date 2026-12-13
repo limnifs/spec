@@ -9,6 +9,15 @@ Initial contents:
 | `0x02` | zstd | standard | RFC 8478 |
 | `0x03` | lzma | experimental | LZMA spec |
 | `0x04` | brotli | experimental | RFC 7932 |
+| `0x05` | deflate | standard | RFC 1951 |
+| `0x06` | snappy | standard | Snappy framing |
+| `0x07` | flac | experimental | FLAC lossless audio |
+| `0x08` | ricepp | experimental | Golomb-Rice lossless |
+| `0x09` | fsst-brotli | experimental | FSST symbol table + Brotli |
+| `0x0A` | blosc2-shuffle-lz4 | experimental | byte-shuffle + LZ4 |
+| `0x0B`–`0x14` | zpaq / ppmd / glza / shuffle-zstd / bitshuffle-lz4 / bzip2 / deflate64 / ppmd8 / lz4-hc / libdeflate | experimental | extended tournament codecs |
+| `0x20`–`0x24` | bcj-x86 / bcj-arm64 (+ lz4/zstd) | experimental | executable branch-call-jump filters |
+| `0x25` | csv-xform | experimental | self-describing integer-column CSV delta + byte-transpose + ZSTD transform graph |
 
 `0x00` (store) and `0x01` (lz4) are mandatory for v0.1 conformance. The
 writer pipeline may use any registered codec; readers MUST support all

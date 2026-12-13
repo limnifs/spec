@@ -30,11 +30,21 @@ trained-dictionary drops do not use the container.
 container := frame* footer
 frame      := one independently-decodable codec stream covering one
               contiguous plaintext sub-range
-footer     := per frame, in order: u32 uncomp_len (LE), u32 comp_len (LE)
-              then a fixed 10-byte tail:
-                bytes -10..-6  magic      "LMSK" = 4C 4D 53 4B
-                bytes -6..-4   version    u16 LE, currently 1
-                bytes -4..     frame_count u32 LE
+
+footer (v1) := per frame, in order:
+                 u32 uncomp_len (LE), u32 comp_len (LE)   (8 bytes/frame)
+               then fixed 10-byte tail:
+                 bytes -10..-6  magic       "LMSK" = 4C 4D 53 4B
+                 bytes -6..-4   version     u16 LE (= 1)
+                 bytes -4..     frame_count u32 LE
+
+footer (v2) := per frame, in order:
+                 u32 uncomp_len (LE), u32 comp_len (LE),
+                 [u8; 32] frame_blake3                    (40 bytes/frame)
+               then fixed 10-byte tail:
+                 bytes -10..-6  magic       "LMSK" = 4C 4D 53 4B
+                 bytes -6..-4   version     u16 LE (= 2)
+                 bytes -4..     frame_count u32 LE
 ```
 
 - Frames cover consecutive, contiguous sub-ranges of the drop's
@@ -43,10 +53,18 @@ footer     := per frame, in order: u32 uncomp_len (LE), u32 comp_len (LE)
 - The target uncompressed frame size is 256 KiB (262 144 bytes);
   the final frame MAY be shorter. Writers MUST NOT emit
   zero-length frames in a multi-frame container.
-- `frame_count` lives in the fixed tail so the footer parses
-  back-to-front: read the last 10 bytes, learn the count, then read
-  `8 × frame_count` table bytes immediately before the tail. The
-  frames occupy everything before the table.
+- `frame_count` and `version` live in the fixed 10-byte tail so the
+  footer parses back-to-front: read the last 10 bytes, learn
+  `(version, frame_count)`, then read `entry_width × frame_count`
+  table bytes immediately before the tail (`entry_width = 8` for v1,
+  `40` for v2). The frames occupy everything before the table.
+- In **v2**, `frame_blake3` is `BLAKE3(frame_plaintext)` — the
+  cryptographic commitment to that individual 256 KiB frame. Readers
+  decoding a v2 frame (full decode, ranged decode, or sub-drop
+  PoR-lite spot-check audit) MUST verify `BLAKE3(decoded_frame) ==
+  frame_blake3` and return `Corrupt` on mismatch, enabling sub-drop
+  integrity verification on a single ranged GET without downloading
+  the rest of the drop.
 - The footer's compressed lengths MUST sum to the container length
   minus the footer length; otherwise the container is `Corrupt`.
 
