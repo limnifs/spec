@@ -202,7 +202,8 @@ trailer**, which writers emit in this fixed order:
 1. profile descriptor (optional),
 2. dictionary section (optional),
 3. slab hints (optional, flag `0x0003`),
-4. delta linkage (optional) — MUST be the final section when present.
+4. vault reference (optional, flag `0x0004`, §5.12),
+5. delta linkage (optional) — MUST be the final section when present.
 
 Placing slab hints before delta linkage keeps delta linkage the
 manifest's tail, so readers that predate this section still find the
@@ -220,4 +221,17 @@ where each entry is `[slab_id: 40 bytes][storage_class: u8][role: u8][slab_len: 
 Every `slab_id` MUST exist in the slab index (§5.4) or, for delta
 images, be reachable through the overlay chain — layers re-emit hints
 for base slabs their carried drops reference.
+
+#### 5.12 Vault reference (optional, thin manifests)
+
+A thin manifest belongs to a flat vault (shared slab namespace) and
+carries an empty `slab_index` (§5.4, `entry_count = 0`) plus a
+65-byte `VaultRef` trailer section naming `(vault_id, index_root)`,
+declared with optional feature flag `0x0004` (`vault-ref`). Drops
+referenced by the metadata blob resolve in O(1) through the vault's
+`DropRegistry` rather than per-snapshot slab lists or O(depth) delta
+chains.
+
+Byte-level layout: see [bit-level/50-vault-ref.md](../bit-level/50-vault-ref.md).
+Section version 1: `[version: u8 = 1][vault_id: 32 bytes][index_root: 32 bytes]`.
 ---
