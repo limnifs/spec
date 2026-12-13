@@ -49,6 +49,7 @@ owning Layer 2 section and to the relevant registry.
 | [44-dms-policy.md](44-dms-policy.md) | DMS policy section (§5.7) | `wire-format/23-manifest.md` |
 | [45-delta-linkage.md](45-delta-linkage.md) | delta linkage section (§5.8) | `wire-format/23-manifest.md` |
 | [46-merkle-root.md](46-merkle-root.md) | Merkle root construction (§5.10) | `wire-format/23-manifest.md` |
+| [49-slab-hints.md](49-slab-hints.md) | slab hints section (§5.11, storage class / role / length / placement) | `wire-format/23-manifest.md` |
 | [33-inode.md](33-inode.md) | inode record (§4.1) | `wire-format/22-metadata.md` |
 | [34-directory-node.md](34-directory-node.md) | directory node (§4.2) leaf layout | `wire-format/22-metadata.md` |
 | [47-metadata-blob.md](47-metadata-blob.md) | metadata blob (§4: inodes + dir nodes) | `wire-format/22-metadata.md` |

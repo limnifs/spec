@@ -6,6 +6,7 @@ Flag IDs (numeric, u16):
 |---|---|---|---|---|
 | EC | `0x0001` | standard | optional | §16 |
 | DMS | `0x0002` | standard | optional | §15 |
+| slab-hints | `0x0003` | standard | optional | §5.11 (slab hints trailer section) |
 | `file:` locator | `0x0010` | standard | optional | §12 |
 | `http:` locator | `0x0011` | standard | optional | §12 |
 | `https:` locator | `0x0012` | standard | optional | §12 |
