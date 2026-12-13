@@ -184,4 +184,39 @@ Byte-level layout: see [bit-level/46-merkle-root.md](../bit-level/46-merkle-root
 Total input to the final BLAKE3: 10-byte separator + 10 × 32-byte
 section hashes = 330 bytes. The 32-byte output is the image's
 `ManifestRoot`.
+
+#### 5.11 Slab hints (optional)
+
+Per-slab placement metadata that does not affect content identity:
+storage class (hot/warm/cold — cold slabs are restore-required),
+slab role (data/parity/manifest), expected slab byte length, and an
+optional placement hint string. Declared with feature flag
+`0x0003` (`slab-hints`, optional). Tiered-storage products use these
+hints to place slabs across providers and tiers and to orchestrate
+cold restores; readers that do not know the section skip and ignore
+it.
+
+The slab hints section is a member of the manifest's **optional
+trailer**, which writers emit in this fixed order:
+
+1. profile descriptor (optional),
+2. dictionary section (optional),
+3. slab hints (optional, flag `0x0003`),
+4. delta linkage (optional) — MUST be the final section when present.
+
+Placing slab hints before delta linkage keeps delta linkage the
+manifest's tail, so readers that predate this section still find the
+trailer's delta section with a tail-anchored probe and reproduce the
+writer's root.
+
+Slab hints carry **no Merkle slot** (§5.10 stays ten sections): two
+manifests differing only in slab hints share the same root. Drop
+integrity remains anchored by `BLAKE3(plaintext) == drop_id` and the
+slab-index hash; hint integrity is out of scope for the root.
+
+Byte-level layout: see [bit-level/49-slab-hints.md](../bit-level/49-slab-hints.md).
+Section version 1: `[version: u8][entry_count: u32 LE][entry × N]`
+where each entry is `[slab_id: 40 bytes][storage_class: u8][role: u8][slab_len: u64 LE][hint_len: u8][hint bytes]`.
+Every `slab_id` MUST exist in the slab index (§5.4) and be unique
+within the hints section.
 ---
