@@ -217,6 +217,7 @@ slab-index hash; hint integrity is out of scope for the root.
 Byte-level layout: see [bit-level/49-slab-hints.md](../bit-level/49-slab-hints.md).
 Section version 1: `[version: u8][entry_count: u32 LE][entry × N]`
 where each entry is `[slab_id: 40 bytes][storage_class: u8][role: u8][slab_len: u64 LE][hint_len: u8][hint bytes]`.
-Every `slab_id` MUST exist in the slab index (§5.4) and be unique
-within the hints section.
+Every `slab_id` MUST exist in the slab index (§5.4) or, for delta
+images, be reachable through the overlay chain — layers re-emit hints
+for base slabs their carried drops reference.
 ---

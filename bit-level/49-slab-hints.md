@@ -150,8 +150,9 @@ A slab hints section is valid iff:
 1. At least 5 bytes are available for the fixed prefix.
 2. `section_version == 1`. Other versions: `UnsupportedFeature`.
 3. Each entry parses completely within the containing buffer.
-4. Every entry's `slab_id` exists in the manifest's slab index.
-   Otherwise: `Corrupt`.
+4. Every entry's `slab_id` exists in the manifest's slab index, or —
+   for delta images (§8.1) — is reachable through the overlay chain
+   (the base manifest's slab index). Otherwise: `Corrupt`.
 5. `slab_id`s are unique within the section. Otherwise: `Corrupt`.
 6. `storage_class`, `role`, `slab_len` are advisory; no value
    constraint beyond width. Unknown class/role values MUST be
