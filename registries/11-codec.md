@@ -18,6 +18,7 @@ Initial contents:
 | `0x0B`–`0x14` | zpaq / ppmd / glza / shuffle-zstd / bitshuffle-lz4 / bzip2 / deflate64 / ppmd8 / lz4-hc / libdeflate | experimental | extended tournament codecs |
 | `0x20`–`0x24` | bcj-x86 / bcj-arm64 (+ lz4/zstd) | experimental | executable branch-call-jump filters |
 | `0x25` | csv-xform | experimental | self-describing integer-column CSV delta + byte-transpose + ZSTD transform graph — bit-level layout: [`bit-level/51-csv-xform-container.md`](../bit-level/51-csv-xform-container.md) |
+| `0x27` | num-xform | experimental | self-describing numeric-array byte/nibble-plane transform (FITS) — bit-level layout: [`bit-level/52-num-xform-container.md`](../bit-level/52-num-xform-container.md) |
 
 `0x00` (store) and `0x01` (lz4) are mandatory for v0.1 conformance. The
 writer pipeline may use any registered codec; readers MUST support all
