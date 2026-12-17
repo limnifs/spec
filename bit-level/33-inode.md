@@ -77,6 +77,7 @@ and compresses repeated key names inside the Brotli metadata blob.
 |---|---|---|---|
 | `limnifs.meta.birthtime` | `u64 LE` (8 bytes) | macOS, Windows, Linux (`statx`) | File creation time, nanoseconds since Unix epoch |
 | `limnifs.meta.bsd_flags` | `u32 LE` (4 bytes) | macOS, BSD | `st_flags` (`UF_IMMUTABLE`, `UF_HIDDEN`, `UF_NODUMP`, etc.) |
+| `limnifs.meta.linux_flags` | `u32 LE` (4 bytes) | Linux | Inode flags from `FS_IOC_GETFLAGS`: `FS_IMMUTABLE_FL` (0x10), `FS_APPEND_FL` (0x20), `FS_NODUMP_FL` (0x40), `FS_NOATIME_FL` (0x80), etc. |
 | `limnifs.meta.win_attrs` | `u32 LE` (4 bytes) | Windows | `FILE_ATTRIBUTE_*` bitmask (hidden, system, readonly, archive, etc.) |
 | `limnifs.meta.win_sd` | opaque bytes | Windows | Self-relative `SECURITY_DESCRIPTOR` |
 | `limnifs.meta.acl` | `[kind: u8][raw bytes]` | macOS, Linux, BSD, NFSv4 | `kind`: `0x01` = POSIX access, `0x02` = POSIX default, `0x03` = Darwin ACL, `0x04` = NFSv4 ACL |
