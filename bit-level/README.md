@@ -41,6 +41,7 @@ owning Layer 2 section and to the relevant registry.
 | [51-csv-xform-container.md](51-csv-xform-container.md) | csv-xform container, codec `0x25` (§3.3 drop payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [52-num-xform-container.md](52-num-xform-container.md) | num-xform container, codec `0x27` (§3.3 drop payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [53-pcm-xform-container.md](53-pcm-xform-container.md) | pcm-xform container, codec `0x28` (§3.3 drop payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
+| [54-metadata-xform-container.md](54-metadata-xform-container.md) | metadata-xform container, codec `0x29` (§5.3 metadata reference payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [32-representation.md](32-representation.md) | 3-byte `Representation` triple (§2.2) | `01-glossary.md` |
 | [35-manifest-header.md](35-manifest-header.md) | 16-byte manifest header (§5.1) | `wire-format/23-manifest.md` |
 | [36-feature-flags.md](36-feature-flags.md) | feature flags section (§5.2) | `wire-format/23-manifest.md` |
