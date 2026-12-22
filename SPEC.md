@@ -42,7 +42,7 @@ The single-file content was split across these files (alphabetical):
 - `registries/12-locator.md` — §12 Locator scheme registry
 - `registries/13-classifier.md` — §13 Classifier class registry
 - `registries/14-feature-flags.md` — §14 Feature-flag registry
-- `versioning/17-versioning.md` — §17 Versioning policy
+- `versioning/17-versioning.md` — §17 Versioning policy (incl. §17.5–§17.11 compatibility policy)
 - `versioning/18-unknown-flag.md` — §18 Unknown-flag policy
 - `wire-format/21-drop-store.md` — §3 Drop store
 - `wire-format/22-metadata.md` — §4 Filesystem metadata

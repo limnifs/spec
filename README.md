@@ -119,7 +119,8 @@ can run conformance.
 
 **Versioning:**
 - [versioning/17-versioning.md](versioning/17-versioning.md) — per-layer version
-  numbers, compatibility rules.
+  numbers, compatibility rules, release/wire-format stability policy,
+  readability window, cross-version gate scope (§17.5–§17.11).
 - [versioning/18-unknown-flag.md](versioning/18-unknown-flag.md) — required-unknown
   vs optional-unknown policy.
 
