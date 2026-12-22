@@ -20,6 +20,7 @@ Initial contents:
 | `0x25` | csv-xform | experimental | self-describing CSV columnar transform graph — containers `CXF1` (integer delta + byte-transpose + ZSTD) and `CXF2` (compact column kinds; raw/LZ4/ZSTD payload codec) — bit-level layout: [`bit-level/51-csv-xform-container.md`](../bit-level/51-csv-xform-container.md) |
 | `0x27` | num-xform | experimental | self-describing numeric-array byte/nibble-plane transform (FITS) — bit-level layout: [`bit-level/52-num-xform-container.md`](../bit-level/52-num-xform-container.md) |
 | `0x28` | pcm-xform | experimental | self-describing PCM-audio sample-delta transform (WAV/AIFF) — bit-level layout: [`bit-level/53-pcm-xform-container.md`](../bit-level/53-pcm-xform-container.md) |
+| `0x29` | metadata-xform | experimental | self-describing metadata-blob columnar transform (metadata reference payload) — bit-level layout: [`bit-level/54-metadata-xform-container.md`](../bit-level/54-metadata-xform-container.md) |
 
 `0x00` (store) and `0x01` (lz4) are mandatory for v0.1 conformance. The
 writer pipeline may use any registered codec; readers MUST support all
