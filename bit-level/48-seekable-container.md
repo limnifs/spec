@@ -88,6 +88,11 @@ footer (v2) := per frame, in order:
   exceeds 1 MiB (1 048 576 bytes) and whose codec is in the general
   set. The knob is advisory: readers handle both container and
   monolithic windows for any drop.
+- Writers SHOULD emit **LMSK v1** by default — v1 is readable by every
+  reader. **LMSK v2** (per-frame BLAKE3 commitments) is opt-in for
+  callers that need frame-auditable drops (e.g. vault snapshots);
+  readers that do not know v2 fail such a drop read
+  (limnifs/limnifs#457).
 - `dict_id` MUST be 0xFF on a SEEKABLE drop (not combinable with
   trained dictionaries).
 
