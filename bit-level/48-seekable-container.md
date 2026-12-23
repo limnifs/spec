@@ -50,16 +50,20 @@ footer (v2) := per frame, in order:
 - Frames cover consecutive, contiguous sub-ranges of the drop's
   plaintext; the concatenation of all frames' plaintexts equals the
   drop's `plaintext_len` bytes exactly.
-- The target uncompressed frame size is 256 KiB (262 144 bytes);
-  the final frame MAY be shorter. Writers MUST NOT emit
-  zero-length frames in a multi-frame container.
+- Writers default to 256 KiB (262 144 bytes) uncompressed frames; the
+  final frame MAY be shorter. A writer MAY choose another frame size:
+  every frame's uncompressed and compressed length is in the footer,
+  so the wire does not fix the size. Readers MUST derive frame
+  boundaries solely from the footer lengths and MUST NOT assume
+  256 KiB. Writers MUST NOT emit zero-length frames in a multi-frame
+  container.
 - `frame_count` and `version` live in the fixed 10-byte tail so the
   footer parses back-to-front: read the last 10 bytes, learn
   `(version, frame_count)`, then read `entry_width × frame_count`
   table bytes immediately before the tail (`entry_width = 8` for v1,
   `40` for v2). The frames occupy everything before the table.
 - In **v2**, `frame_blake3` is `BLAKE3(frame_plaintext)` — the
-  cryptographic commitment to that individual 256 KiB frame. Readers
+  cryptographic commitment to that individual frame. Readers
   decoding a v2 frame (full decode, ranged decode, or sub-drop
   PoR-lite spot-check audit) MUST verify `BLAKE3(decoded_frame) ==
   frame_blake3` and return `Corrupt` on mismatch, enabling sub-drop
@@ -77,7 +81,8 @@ footer (v2) := per frame, in order:
 - **Ranged decode**: locate the frames covering `[off, off+len)` by
   cumulative uncomp offsets (binary search), decompress only those,
   and slice edge frames. An 8 KiB window anywhere in a 19.5 MiB
-  container costs at most one 256 KiB frame decode.
+  container costs at most one frame decode (256 KiB at the writer
+  default frame size).
 - A container whose trailing magic is not `LMSK`, whose version is
   unknown, or whose frame table is inconsistent with the container
   length is `Corrupt` (fail closed).
