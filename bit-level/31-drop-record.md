@@ -21,7 +21,7 @@ extract the drop's bytes from the decompressed solid window.
 | 39 | 1 | solid_window_index | u8 | — | index of the solid window containing this drop's bytes |
 | 40 | 4 | offset_in_window | u32 | LE | byte offset within the decompressed solid window |
 | 44 | 4 | len_in_window | u32 | LE | byte length within the decompressed solid window |
-| 48 | 1 | dict_id | u8 | — | 0xFF = no dictionary; 0..254 = index into `dictionary_section` (§5.7) |
+| 48 | 1 | dict_id | u8 | — | 0xFF = no dictionary; 0..254 = dictionary id resolved through `dictionary_section` (§5.13) |
 | 49 | 1 | flags | u8 | — | bit0 = SEEKABLE: the window bytes are a seekable container ([48-seekable-container](48-seekable-container.md)); bits 1..7 reserved, MUST be 0 |
 
 Total: 32 + 4 + 3 + 1 + 4 + 4 + 1 + 1 = **50 bytes**.
@@ -105,9 +105,13 @@ header.
 
 Dictionary reference for dict-aided decompression. 0xFF (`NO_DICT`)
 means the drop was compressed standalone; 0..254 indexes an entry in
-the manifest's `dictionary_section` (§5.7) whose raw bytes the
-reader feeds to the codec's dictionary decompression path. A drop
-referencing an id with no matching section entry is `Corrupt`.
+the manifest's `dictionary_section` (§5.13) — the entry whose
+`class_id` equals this byte and whose `codec_id` matches the drop's
+representation codec. Under dictionary section version 2 that entry
+names the dictionary drop by `DropId`, and the reader resolves and
+`BLAKE3`-verifies its bytes before feeding them to the codec's
+dictionary decompression path (§5.13, [55-dictionary-section.md](55-dictionary-section.md)).
+A drop referencing an id with no matching section entry is `Corrupt`.
 
 ### flags (byte 49, u8)
 
