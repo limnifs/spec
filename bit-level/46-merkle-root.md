@@ -191,6 +191,25 @@ H(history):          [BLAKE3 of the history section]
 The final `BLAKE3` over these 330 bytes produces the image's
 `ManifestRoot`, displayed in the `b3:<base32>` form per §1.1.
 
+## Dictionary section (no slot)
+
+The optional trailer's dictionary section (§5.13,
+[55-dictionary-section.md](55-dictionary-section.md)) carries **no
+Merkle slot**: §5.10 stays ten sections and the 330-byte preimage
+above is unchanged. Under dictionary section version 2 the dictionary
+bytes are content-addressed drops, so they are committed transitively
+through the root:
+
+```
+ManifestRoot → slab_index → SlabId → slab bytes
+             → dictionary drop record → DropId → BLAKE3(dictionary bytes)
+```
+
+A reader resolving a version-2 entry from the loaded slab store MUST
+verify `BLAKE3(plaintext) == drop_id` and fail closed on a mismatch.
+Two manifests differing only in the dictionary section bytes share a
+root; tampering a dictionary drop fails the drop-level `DropId` check.
+
 ## Cross-references
 
 - [§5.10 Merkle root](../wire-format/23-manifest.md) — semantic
@@ -208,3 +227,5 @@ The final `BLAKE3` over these 330 bytes produces the image's
   [bit-level/39-slab-index.md](39-slab-index.md),
   [bit-level/40-history.md](40-history.md) — the section bytes
   hashed in the other slots.
+- [bit-level/55-dictionary-section.md](55-dictionary-section.md) —
+  the dictionary section's transitive commitment (no slot).

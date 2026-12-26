@@ -185,6 +185,14 @@ Total input to the final BLAKE3: 10-byte separator + 10 × 32-byte
 section hashes = 330 bytes. The 32-byte output is the image's
 `ManifestRoot`.
 
+The trailing **dictionary section** (§5.13) carries **no Merkle slot**
+— §5.10 stays ten sections and the 330-byte preimage is unchanged.
+Under dictionary section version 2 the dictionary bytes are
+content-addressed drops, so they are committed transitively through
+the root: `ManifestRoot → slab_index → SlabId → slab bytes →
+dictionary drop record → DropId → BLAKE3(dictionary bytes)`. A reader
+verifies that `DropId` when it resolves an entry (§5.13).
+
 #### 5.11 Slab hints (optional)
 
 Per-slab placement metadata that does not affect content identity:
@@ -200,7 +208,7 @@ The slab hints section is a member of the manifest's **optional
 trailer**, which writers emit in this fixed order:
 
 1. profile descriptor (optional),
-2. dictionary section (optional),
+2. dictionary section (optional, §5.13),
 3. slab hints (optional, flag `0x0003`),
 4. vault reference (optional, flag `0x0004`, §5.12),
 5. delta linkage (optional) — MUST be the final section when present.
@@ -234,4 +242,60 @@ chains.
 
 Byte-level layout: see [bit-level/50-vault-ref.md](../bit-level/50-vault-ref.md).
 Section version 1: `[version: u8 = 1][vault_id: 32 bytes][index_root: 32 bytes]`.
+
+#### 5.13 Dictionary section (optional)
+
+Trained compression dictionaries (currently ZSTD) that drop records
+reference through `dict_id` (byte 48 of the drop record, §3.3). Each
+entry is keyed by a `dict_id` (0..254) carried in its `class_id`
+field; a drop whose `dict_id` equals that id and whose codec matches
+`codec_id` is decompressed with the entry's dictionary bytes. The
+section is an optional trailer member, emitted after the profile
+descriptor and before slab hints, vault reference and delta linkage
+(§5.11 trailer order). Writers emit it only when dictionary training
+ran and paid for itself; dictionary-free images are byte-identical
+(section absent, drop records unchanged).
+
+Two wire versions exist; readers switch on the version byte.
+
+- **Version 1 (inline).**
+  `[version: u8 = 1][dict_count: u8]`, then per dictionary
+  `[codec_id: u8][class_id: u8][dict_len: u32 LE][dict_data: dict_len]`.
+  The dictionary bytes live in the manifest itself. Every existing
+  image stays readable under this layout.
+- **Version 2 (content-addressed).**
+  `[version: u8 = 2][dict_count: u8]`, then per dictionary
+  `[codec_id: u8][class_id: u8][drop_id: 32]` — **no inline bytes**.
+  Each entry names a normal drop stored in a slab: its plaintext is
+  the dictionary bytes, `DropId = BLAKE3(dictionary bytes)`, its
+  representation is STORE, and its `dict_id` is `0xFF` (`NO_DICT`) so
+  the drop decodes standalone. The dictionary drop dedups by `DropId`
+  like any content and sorts into the slab stream like any other
+  drop. Current writers emit version 2 only.
+
+Unknown versions fail closed (`UnsupportedFeature`). A reader MUST
+reject a version-1 dictionary longer than 1 MiB and any truncated
+entry (`Corrupt` / `TooShort`).
+
+**Commitment.** The dictionary section carries **no Merkle slot**
+(§5.10 stays ten sections). In version 2 the dictionary bytes are
+committed transitively through the root:
+
+```
+ManifestRoot → slab_index → SlabId → slab bytes
+             → dictionary drop record → DropId → BLAKE3(dictionary bytes)
+```
+
+A reader resolving a version-2 entry through the loaded slab store
+MUST verify `BLAKE3(plaintext) == drop_id` and fail closed (`Corrupt`)
+on a mismatch, a missing drop, or a decode failure. Tampering the
+dictionary bytes fails that check; swapping two entries' drop ids
+makes dict-aided drops decode against the wrong dictionary, and their
+own `DropId = BLAKE3(plaintext)` verification (§3.3) then fails. The
+section itself is an index, not root-committed; the version-1 inline
+layout remains readable but is no longer emitted.
+
+Byte-level layout: see [bit-level/55-dictionary-section.md](../bit-level/55-dictionary-section.md).
+Version 1: `[version: u8 = 1][dict_count: u8][codec_id: u8][class_id: u8][dict_len: u32 LE][dict_data: dict_len] × dict_count`.
+Version 2: `[version: u8 = 2][dict_count: u8][codec_id: u8][class_id: u8][drop_id: 32] × dict_count`.
 ---
