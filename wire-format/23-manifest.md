@@ -45,8 +45,29 @@ For small images (metadata blob ≤ 1 MiB by default; the schema task
 [01-flatbuffers-schema] may adjust this), the locator MAY be `inline`
 and the metadata blob embedded in this section.
 
+Two wire versions exist; readers switch on the version byte and fail
+closed (`UnsupportedFeature`) on any other value.
+
+- **Version 1 (uncompressed payload).**
+  `[version: u8 = 1][metadata_hash: 32 bytes][locator_count: u32 LE][locator entries × N][inline_metadata_len: u32 LE][inline_metadata bytes]`.
+  The inline bytes, and any external sidecar the locators name, are
+  the metadata blob verbatim. Either `locator_count >= 1` or
+  `inline_metadata_len > 0` MUST hold; otherwise the metadata is
+  unreachable.
+- **Version 2 (compressed payload; current writers).** Adds
+  `uncompressed_len` and `codec` so the on-wire payload — the inline
+  bytes, or the external sidecar file the locators name — may be
+  compressed.
+  `[version: u8 = 2][metadata_hash: 32 bytes][uncompressed_len: u32 LE][codec: u8][locator_count: u32 LE][locator entries × N][inline_metadata_len: u32 LE][inline_metadata bytes]`.
+  `metadata_hash` is still `BLAKE3(uncompressed blob)`: readers
+  decompress per `codec` ([registries/11-codec.md](../registries/11-codec.md);
+  `0x00` = store, verbatim) and MUST check the decompressed length
+  equals `uncompressed_len` before hashing. The inline ceiling
+  (default 1 MiB) bounds `inline_metadata_len`, the on-wire
+  (compressed) length; an external sidecar has no ceiling beyond the
+  file the opener chose to read.
+
 Byte-level layout: see [bit-level/38-metadata-reference.md](../bit-level/38-metadata-reference.md).
-Section version 1: `[version: u8][metadata_hash: 32 bytes][locator_count: u32 LE][locator entries × N][inline_metadata_len: u32 LE][inline_metadata bytes]`. Either `locator_count >= 1` or `inline_metadata_len > 0` MUST hold; otherwise the metadata is unreachable.
 
 #### 5.4 Slab index
 
@@ -207,7 +228,12 @@ it.
 The slab hints section is a member of the manifest's **optional
 trailer**, which writers emit in this fixed order:
 
-1. profile descriptor (optional),
+1. profile descriptor (optional) — records the write profile name
+   and which overhead layers (BLAKE3 hashing, dedup, classification,
+   Merkle verify, RW mode, auto-turnover) were active at write time.
+   `[version: u8 = 1][name_len: u8][name: name_len bytes][flags: u8]`;
+   no Merkle slot. Byte-level layout:
+   [bit-level/56-profile-descriptor.md](../bit-level/56-profile-descriptor.md),
 2. dictionary section (optional, §5.13),
 3. slab hints (optional, flag `0x0003`),
 4. vault reference (optional, flag `0x0004`, §5.12),
