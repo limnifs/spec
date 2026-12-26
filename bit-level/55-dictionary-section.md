@@ -189,7 +189,8 @@ A dictionary section is valid iff:
 6. Duplicate dictionary ids (`class_id`) within the section are
    `Corrupt`.
 7. Trailer probing: the section is not self-describing. Readers probe
-   the trailer in writer order (profile descriptor → dictionary
+   the trailer in writer order (profile descriptor
+   ([56-profile-descriptor.md](56-profile-descriptor.md)) → dictionary
    section). A version-1 inline section can begin with the same byte
    pattern as a profile descriptor (both open `version = 1` + a small
    count/length), so a reader MAY probe both offsets and keep the

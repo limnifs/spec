@@ -46,7 +46,7 @@ owning Layer 2 section and to the relevant registry.
 | [35-manifest-header.md](35-manifest-header.md) | 16-byte manifest header (§5.1) | `wire-format/23-manifest.md` |
 | [36-feature-flags.md](36-feature-flags.md) | feature flags section (§5.2) | `wire-format/23-manifest.md` |
 | [37-locator-entry.md](37-locator-entry.md) | length-prefixed locator URI (§12) | `registries/12-locator.md` |
-| [38-metadata-reference.md](38-metadata-reference.md) | metadata reference section (§5.3) | `wire-format/23-manifest.md` |
+| [38-metadata-reference.md](38-metadata-reference.md) | metadata reference section (§5.3, v1 verbatim / v2 compressed payload) | `wire-format/23-manifest.md` |
 | [39-slab-index.md](39-slab-index.md) | slab index section (§5.4) | `wire-format/23-manifest.md` |
 | [40-history.md](40-history.md) | history section (§5.9) | `wire-format/23-manifest.md` |
 | [43-ec-params.md](43-ec-params.md) | EC params section (§5.6) | `wire-format/23-manifest.md` |
@@ -56,6 +56,7 @@ owning Layer 2 section and to the relevant registry.
 | [49-slab-hints.md](49-slab-hints.md) | slab hints section (§5.11, storage class / role / length / placement) | `wire-format/23-manifest.md` |
 | [50-vault-ref.md](50-vault-ref.md) | thin-manifest vault reference (§5.12) | `wire-format/23-manifest.md` |
 | [55-dictionary-section.md](55-dictionary-section.md) | dictionary section (§5.13, v1 inline / v2 content-addressed drop ids) | `wire-format/23-manifest.md` |
+| [56-profile-descriptor.md](56-profile-descriptor.md) | profile descriptor section (§5.11 trailer, write profile name + overhead flags) | `wire-format/23-manifest.md` |
 | [33-inode.md](33-inode.md) | inode record (§4.1) | `wire-format/22-metadata.md` |
 | [34-directory-node.md](34-directory-node.md) | directory node (§4.2) leaf layout | `wire-format/22-metadata.md` |
 | [47-metadata-blob.md](47-metadata-blob.md) | metadata blob (§4: inodes + dir nodes) | `wire-format/22-metadata.md` |
