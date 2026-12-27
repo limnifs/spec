@@ -22,6 +22,7 @@ Initial contents:
 | `0x27` | num-xform | experimental | self-describing numeric-array byte/nibble-plane transform (FITS) — bit-level layout: [`bit-level/52-num-xform-container.md`](../bit-level/52-num-xform-container.md) |
 | `0x28` | pcm-xform | experimental | self-describing PCM-audio sample-delta transform (WAV/AIFF) — bit-level layout: [`bit-level/53-pcm-xform-container.md`](../bit-level/53-pcm-xform-container.md) |
 | `0x29` | metadata-xform | experimental | self-describing metadata-blob columnar transform (metadata reference payload) — bit-level layout: [`bit-level/54-metadata-xform-container.md`](../bit-level/54-metadata-xform-container.md) |
+| `0x32` | text-xform | experimental | self-describing word-replacing text transform over an XZ stream (`TXF1`: frequent words as two-byte codes ahead of xz, raw-stream fallback) — bit-level layout: [`bit-level/57-text-xform-container.md`](../bit-level/57-text-xform-container.md) (limnifs/limnifs#568) |
 
 `0x00` (store) and `0x01` (lz4) are mandatory for v0.1 conformance. The
 writer pipeline may use any registered codec; readers MUST support all
