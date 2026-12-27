@@ -17,6 +17,7 @@ Initial contents:
 | `0x0A` | blosc2-shuffle-lz4 | experimental | byte-shuffle + LZ4 |
 | `0x0B`–`0x14` | zpaq / ppmd / glza / shuffle-zstd / bitshuffle-lz4 / bzip2 / deflate64 / ppmd8 / lz4-hc / libdeflate | experimental | extended tournament codecs |
 | `0x20`–`0x24` | bcj-x86 / bcj-arm64 (+ lz4/zstd) | experimental | executable branch-call-jump filters |
+| `0x2A`–`0x31` | bcj-arm / bcj-arm-thumb / bcj-powerpc / bcj-sparc (+ lz4/zstd) | experimental | executable branch-call-jump filters — same `[filtered_len: u32 LE][inner]` composite layout as `0x20`–`0x24` (limnifs/limnifs#558) |
 | `0x25` | csv-xform | experimental | self-describing CSV columnar transform graph — containers `CXF1` (integer delta + byte-transpose + ZSTD) and `CXF2` (compact column kinds; raw/LZ4/ZSTD payload codec) — bit-level layout: [`bit-level/51-csv-xform-container.md`](../bit-level/51-csv-xform-container.md) |
 | `0x27` | num-xform | experimental | self-describing numeric-array byte/nibble-plane transform (FITS) — bit-level layout: [`bit-level/52-num-xform-container.md`](../bit-level/52-num-xform-container.md) |
 | `0x28` | pcm-xform | experimental | self-describing PCM-audio sample-delta transform (WAV/AIFF) — bit-level layout: [`bit-level/53-pcm-xform-container.md`](../bit-level/53-pcm-xform-container.md) |
