@@ -24,6 +24,7 @@ Initial contents:
 | `0x29` | metadata-xform | experimental | self-describing metadata-blob columnar transform (metadata reference payload) — bit-level layout: [`bit-level/54-metadata-xform-container.md`](../bit-level/54-metadata-xform-container.md) |
 | `0x32` | text-xform | experimental | self-describing word-replacing text transform over an XZ stream (`TXF1`: frequent words as two-byte codes ahead of xz, raw-stream fallback) — bit-level layout: [`bit-level/57-text-xform-container.md`](../bit-level/57-text-xform-container.md) (limnifs/limnifs#568) |
 | `0x33` | shuffle+xz | experimental | float32 byte-shuffle ahead of the profile's tuned XZ stream (weight class) — same `[filtered_len: u32 LE][inner]` composite layout and self-describing `[tag][item_size]` shuffle prefix as `0x0E` (`shuffle+zstd`), with XZ as the inner codec; `item_size` 4 (limnifs/limnifs#568) |
+| `0x34` | xml-xform | experimental | self-describing word + XML markup-token transform over an XZ stream (`XMF1`: frequent words as two-byte codes (`text-xform`'s word dictionary and codes) and frequent `<...>` tag tokens as three-byte codes in a separate dictionary; word-only and raw-stream fallbacks) — bit-level layout: [`bit-level/58-xml-xform-container.md`](../bit-level/58-xml-xform-container.md) (limnifs/limnifs#568) |
 
 `0x00` (store) and `0x01` (lz4) are mandatory for v0.1 conformance. The
 writer pipeline may use any registered codec; readers MUST support all
