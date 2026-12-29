@@ -34,3 +34,12 @@ Codec determinism requirement: same input bytes + same codec id + same
 level parameter ⇒ same output bytes. The conformance harness verifies
 this for every registered codec. Codecs that fail this test are
 rejected from the registry.
+
+## Prefix dictionaries
+
+Codecs with an inner XZ stream — `0x03` (lzma), `0x32` (text-xform),
+`0x33` (shuffle+xz) and `0x34` (xml-xform) — accept a warm-start preset
+dictionary through dictionary section version 3
+([`bit-level/59-cross-group-prefix.md`](../bit-level/59-cross-group-prefix.md)). A
+drop with such a `dict_id` decodes only with the prefix derived from the
+named source drop; all other codecs have no prefix path.
