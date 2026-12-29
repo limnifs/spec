@@ -55,10 +55,11 @@ owning Layer 2 section and to the relevant registry.
 | [46-merkle-root.md](46-merkle-root.md) | Merkle root construction (§5.10) | `wire-format/23-manifest.md` |
 | [49-slab-hints.md](49-slab-hints.md) | slab hints section (§5.11, storage class / role / length / placement) | `wire-format/23-manifest.md` |
 | [50-vault-ref.md](50-vault-ref.md) | thin-manifest vault reference (§5.12) | `wire-format/23-manifest.md` |
-| [55-dictionary-section.md](55-dictionary-section.md) | dictionary section (§5.13, v1 inline / v2 content-addressed drop ids) | `wire-format/23-manifest.md` |
+| [55-dictionary-section.md](55-dictionary-section.md) | dictionary section (§5.13, v1 inline / v2 content-addressed drop ids / v3 warm-start prefix sources) | `wire-format/23-manifest.md` |
 | [56-profile-descriptor.md](56-profile-descriptor.md) | profile descriptor section (§5.11 trailer, write profile name + overhead flags) | `wire-format/23-manifest.md` |
 | [57-text-xform-container.md](57-text-xform-container.md) | text-xform container, codec `0x32` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [58-xml-xform-container.md](58-xml-xform-container.md) | xml-xform container, codec `0x34` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
+| [59-cross-group-prefix.md](59-cross-group-prefix.md) | cross-group prefix dictionaries: dictionary section v3, canonical prefix views, LZMA preset-dictionary streams (§5.13) | `wire-format/23-manifest.md` |
 | [33-inode.md](33-inode.md) | inode record (§4.1) | `wire-format/22-metadata.md` |
 | [34-directory-node.md](34-directory-node.md) | directory node (§4.2) leaf layout | `wire-format/22-metadata.md` |
 | [47-metadata-blob.md](47-metadata-blob.md) | metadata blob (§4: inodes + dir nodes) | `wire-format/22-metadata.md` |

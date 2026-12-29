@@ -107,7 +107,12 @@ Dictionary reference for dict-aided decompression. 0xFF (`NO_DICT`)
 means the drop was compressed standalone; 0..254 indexes an entry in
 the manifest's `dictionary_section` (§5.13) — the entry whose
 `class_id` equals this byte and whose `codec_id` matches the drop's
-representation codec. Under dictionary section version 2 that entry
+representation codec. Under dictionary section version 3 an entry
+whose `codec_id` is a prefix-capable codec (`0x03`, `0x32`, `0x33`,
+`0x34`) names a warm-start prefix source instead of a dictionary
+drop: the drop's inner XZ stream was compressed with the canonical
+prefix view of the source drop's plaintext as its LZMA preset
+dictionary ([59-cross-group-prefix.md](59-cross-group-prefix.md)). Under dictionary section version 2 that entry
 names the dictionary drop by `DropId`, and the reader resolves and
 `BLAKE3`-verifies its bytes before feeding them to the codec's
 dictionary decompression path (§5.13, [55-dictionary-section.md](55-dictionary-section.md)).

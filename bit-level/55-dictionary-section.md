@@ -6,8 +6,9 @@
   after the profile descriptor and before slab hints / vault reference
   / delta linkage (spec §5.11 trailer order). Delta linkage MUST stay
   the final section when present.
-- **Section versions:** `1` (inline bytes) and `2` (content-addressed
-  drop ids).
+- **Section versions:** `1` (inline bytes), `2` (content-addressed
+  drop ids) and `3` (version-2 entries plus warm-start prefix sources,
+  [59-cross-group-prefix.md](59-cross-group-prefix.md)).
 
 The dictionary section carries trained compression dictionaries
 (currently ZSTD) that drop records reference through `dict_id` (byte
@@ -98,6 +99,58 @@ stream like any other drop. A layer's dictionary drop may live in a
 base image and resolve through the overlay chain, like any other
 drop a layer references.
 
+## Section layout (version 3 — warm-start prefix entries)
+
+```
++----------------------------------------------------+
+| section_version : u8   (= 3)                       |  offset 0
++----------------------------------------------------+
+| dict_count      : u8                               |  offset 1
++----------------------------------------------------+
+| entries[]       : dict_count × DictionaryEntryV3   |  offset 2
++----------------------------------------------------+
+```
+
+Total width: `2 + 34 × dict_count` bytes. The entry layout is identical
+to version 2 (`codec_id`, `class_id`, `drop_id`); the version byte
+selects the entry semantics:
+
+| `codec_id` | Entry kind | `drop_id` names |
+|---|---|---|
+| `0x02` (ZSTD) | trained dictionary drop (version-2 semantics) | the dictionary drop: plaintext = dictionary bytes |
+| `0x03` (xz), `0x32` (text-xform), `0x33` (shuffle+xz), `0x34` (xml-xform) | **warm-start prefix source** | the *source* drop whose plaintext's canonical prefix view is the consumer's LZMA preset dictionary ([59-cross-group-prefix.md](59-cross-group-prefix.md)) |
+
+Any other `codec_id` in a version-3 entry is `UnsupportedFeature`.
+
+A consumer drop of a prefix entry carries `dict_id = class_id`,
+`representation.codec = codec_id`, and `flags` WITHOUT the SEEKABLE
+bit. The reader decodes the source drop, verifies `BLAKE3(plaintext) ==
+drop_id`, derives the canonical prefix view for `codec_id`
+([59-cross-group-prefix.md](59-cross-group-prefix.md)) and decodes the
+consumer's inner XZ stream with that preset dictionary.
+
+Writers emit version 3 whenever a prefix entry is present (a section
+with trained ZSTD dictionaries only stays version 2). Readers of
+versions 1 and 2 are unchanged: old images still read. Version 3
+entries are committed the same way as version 2 — there is no Merkle
+slot; a prefix entry commits to the source drop's `DropId`, and a
+wrong or missing source fails the consumer drop's own `DropId` check
+closed.
+
+### Worked example (version 3)
+
+One trained ZSTD dictionary (class 0) plus one xml-xform warm-start
+prefix entry (source = the previous group drop, class 2):
+
+```
+03                              section_version = 3
+02                              dict_count = 2
+02 00 c4 a1 7b 3f ... (32 B)    codec 0x02 (ZSTD), class 0, dictionary drop id
+34 02 9d 0e 55 10 ... (32 B)    codec 0x34 (xml-xform), class 2, source group drop id
+```
+
+Total: 2 + 34 × 2 = 70 bytes.
+
 ## Section layout (version 1 — legacy inline)
 
 ```
@@ -179,13 +232,19 @@ mismatch, on a missing drop, or on a decode failure. Consequences:
 A dictionary section is valid iff:
 
 1. At least 2 bytes are available for the fixed prefix.
-2. `section_version` is `1` or `2`. Any other value: `UnsupportedFeature`.
+2. `section_version` is `1`, `2` or `3`. Any other value: `UnsupportedFeature`.
 3. Every entry parses completely within the containing buffer
    (otherwise `TooShort`).
 4. Version 1 only: `dict_len <= 1 MiB`. Larger: `Corrupt`.
-5. Version 2 only: each entry's `drop_id` MUST resolve to a drop in a
-   reachable slab whose decoded plaintext hashes to `drop_id`. A
-   missing drop, decode failure, or hash mismatch: `Corrupt`.
+5. Version 2 (and version-3 `codec_id = 0x02`) only: each entry's
+   `drop_id` MUST resolve to a drop in a reachable slab whose decoded
+   plaintext hashes to `drop_id`. A missing drop, decode failure, or
+   hash mismatch: `Corrupt`. Version-3 prefix entries
+   (`codec_id` in `0x03`/`0x32`/`0x33`/`0x34`) name the source drop of
+   the consumer's preset dictionary ([59-cross-group-prefix.md](59-cross-group-prefix.md));
+   the same verification applies when the source is resolved, and a
+   consumer drop whose `representation.codec` differs from the entry's
+   `codec_id` is `Corrupt`.
 6. Duplicate dictionary ids (`class_id`) within the section are
    `Corrupt`.
 7. Trailer probing: the section is not self-describing. Readers probe
@@ -240,3 +299,6 @@ Total: 2 + 6 + 4 = 12 bytes.
   slot and how version 2 commits transitively.
 - [32-representation.md](32-representation.md) — the STORE
   representation of a dictionary drop.
+- [59-cross-group-prefix.md](59-cross-group-prefix.md) — version-3
+  prefix entries, the canonical prefix views and the LZMA preset-
+  dictionary semantics.
