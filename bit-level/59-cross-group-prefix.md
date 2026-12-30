@@ -47,7 +47,34 @@ and reader derive identical bytes without storing them:
 | `0x03` (xz) | `P` |
 | `0x32` (text-xform) | the mode-0 word payload view: if `len(P) >= 512` and the word dictionary is non-empty, the word-replaced payload `[u32 word_count][u16 len, bytes]*[token stream]` built by the `text-xform` selection ([57](57-text-xform-container.md)); else `P` |
 | `0x34` (xml-xform) | the mode-2 word-only payload view: if `len(P) >= 512` and the word dictionary is non-empty, the `TXF1` word payload (`u32 word_count`, word entries, token stream with `0x7F hi` (`hi <= 0x3F`) invalid) built by the `xml-xform` selection ([58](58-xml-xform-container.md)); else `P` |
-| `0x33` (shuffle+xz) | the byte-shuffle filtered stream `ByteShuffle` (`item_size` 4) produces: its self-describing `[tag = 0x03][item_size = 4]` header followed by the four byte lanes of the 4-byte-aligned body and the trailing partial-item bytes |
+| `0x33` (shuffle+xz) | the byte-shuffle filtered stream `ByteShuffle` produces with the item size selected by the rule below: its self-describing `[tag = 0x00][item_size]` header (`item_size` = 4 or 8) followed by `item_size` byte lanes of the `item_size`-aligned body (lane `k` collects byte `k` of every item) and the trailing partial-item bytes |
+
+### `shuffle+xz` canonical item-size selection
+
+The `0x33` prefix view depends on the item size `s` the codec uses for
+the source plaintext `P`; reader and writer must derive the same `s`
+from `P` alone. `s` is 8 or 4 (2 is never selected) and is decided by
+this exact integer procedure:
+
+1. Let `N = len(P) - (len(P) mod 8)`. If `N < 65536`, select 4.
+2. Let `w = min(N / 4, 65536)`; let `W = w - (w mod 8)`. If `W == 0`,
+   select 4. Let `span = N - W`, `step = span / 3`. For
+   `i = 0, 1, 2, 3` the sampled window starts at
+   `off_i = (span if i == 3 else step * i)`, rounded down to a
+   multiple of 8, and covers `W` bytes.
+3. Over every 8-byte item in the four windows, count byte-value
+   frequencies per lane: `c4[l][b]` for the 4-lane view (lane `l`,
+   0..4, collects positions `(l, l+4)` of each item — each occurrence
+   is counted separately, so each lane receives `M / 4` of the `M = 4W`
+   sampled bytes) and `c8[l][b]` for the 8-lane view (lane `l`, 0..8,
+   is position `l`). Let `A4 = Σ c4² − M` and `A8 = Σ c8² − M` (sums
+   over all lanes and byte values, exact integers).
+4. If `A4 == 0` or `A8 == 0`, select 4. Otherwise select 8 iff
+   `A8 * 8 * (M − 4) * 100 >= A4 * 4 * (M − 8) * 102`; else 4.
+
+The view is then the `ByteShuffle` stream with item size `s`:
+`[0x00][s]` followed by lane `k` = byte `k` of every aligned item in
+order (lane-major), then the trailing `len(P) mod s` bytes.
 
 The word-dictionary selection (which words enter the dictionary and
 their id order) is exactly the one the transform codec applies to a
