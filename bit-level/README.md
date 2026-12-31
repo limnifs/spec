@@ -60,6 +60,9 @@ owning Layer 2 section and to the relevant registry.
 | [57-text-xform-container.md](57-text-xform-container.md) | text-xform container, codec `0x32` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [58-xml-xform-container.md](58-xml-xform-container.md) | xml-xform container, codec `0x34` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [59-cross-group-prefix.md](59-cross-group-prefix.md) | cross-group prefix dictionaries: dictionary section v3, canonical prefix views, LZMA preset-dictionary streams (§5.13) | `wire-format/23-manifest.md` |
+| [60-ml-xform-container.md](60-ml-xform-container.md) | ml-xform container (`MLF1`), codec `0x35` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
+| [61-precomp-deflate-container.md](61-precomp-deflate-container.md) | precomp-deflate container (`PCD1`/`PCD2`), codec `0x36` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
+| [62-precomp-jpeg-container.md](62-precomp-jpeg-container.md) | precomp-jpeg container (`PCJ1`/`PCJ2`/`PCJ3`), codec `0x37` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [33-inode.md](33-inode.md) | inode record (§4.1) | `wire-format/22-metadata.md` |
 | [34-directory-node.md](34-directory-node.md) | directory node (§4.2) leaf layout | `wire-format/22-metadata.md` |
 | [47-metadata-blob.md](47-metadata-blob.md) | metadata blob (§4: inodes + dir nodes) | `wire-format/22-metadata.md` |
@@ -67,6 +70,10 @@ owning Layer 2 section and to the relevant registry.
 | 43-ec-params.md | EC params section (§5.6) | `wire-format/23-manifest.md` |
 | 44-dms-policy.md | DMS policy section (§5.7) | `wire-format/23-manifest.md` |
 | 45-delta-linkage.md | delta linkage section (§5.8) | `wire-format/23-manifest.md` |
+
+Pinned codec container vectors for the experimental container codecs
+(`0x35`–`0x37`) are in
+[`appendices/C-codec-container-vectors.md`](../appendices/C-codec-container-vectors.md).
 
 Files marked in the index but not yet present are tracked by the spec
 restructure plan (`TODO.impl/01-spec/01-spec-restructure-plan.md`).
