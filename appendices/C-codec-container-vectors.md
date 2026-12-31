@@ -8,7 +8,7 @@ Each vector is a complete codec payload (`compressed` bytes of the drop
 record; the drop record's `plaintext_len` is the input length) together
 with the plaintext it decodes to. The vectors pin the containers of
 codecs `0x35` (`ml-xform`), `0x36` (`precomp-deflate`: `PCD1`, `PCD2`
-modes 0 and 1) and `0x37` (`precomp-jpeg`: `PCJ1`, `PCJ2`, `PCJ3`).
+modes 0, 1 and 2) and `0x37` (`precomp-jpeg`: `PCJ1`, `PCJ2`, `PCJ3`).
 
 ## How the vectors were produced
 
@@ -53,6 +53,7 @@ stream (any XZ decoder yields the same payload bytes).
 | C.8 | `0x35` ml-xform | `MLF1` mode 0 | 512 | 337 | PyTorch zip, 1 tensor |
 | C.9 | `0x35` ml-xform | `MLF1` mode 0 | 1280 | 377 | HDF5 kernel tensor (reverse-axes layout 1) |
 | C.10 | `0x35` ml-xform | `MLF1` mode 1 | 64 | 141 | raw fallback |
+| C.11 | `0x36` precomp-deflate | `PCD2` mode 2 | 67 | 149 | zlib re-encoder, config id 1 (L6) |
 
 
 ## C.1 — `PCD1` (codec `0x36`), exact metadata
@@ -482,12 +483,47 @@ Container (hex):
 ```
 
 
+## C.11 — `PCD2` mode 2 (codec `0x36`), re-encoder metadata
+
+Input: a 67-byte GZIP member (10-byte header, 49-byte raw DEFLATE
+stream — zlib level 6, `wbits = -15`, `memLevel = 8` coding 180 bytes of
+"The quick brown fox jumps over the lazy dog. " ×4 repeated text — and
+the 8-byte CRC32/ISIZE trailer). `PCD2` meta mode 2: one stream with
+slice `[10, 49)`, raw pool 180 bytes, metadata 1 byte `01`
+(`config_id = 1`, zlib level 6 default strategy), skeleton 18 bytes
+(gzip header + trailer). `payload_len = 209`, container 149 bytes.
+Rebuilding the stream with the zlib L6 re-encoder over the 180 raw
+bytes reproduces the 49-byte DEFLATE stream byte-exactly.
+
+- Codec: `0x36` (PCD2, mode 2)
+- Input length: 67 bytes; container length: 149 bytes
+- `payload_len`: 209 bytes; metadata: `01` (config id 1)
+
+Input (`plaintext`, hex):
+
+```text
+    1f8b08000000000000030bc94855282ccd4cce56482aca2fcf5348cbaf50c82a
+    cd2d2856c82f4b2d5228014ae72456552aa4e4a7eb29840c0ec5001b8dff44b4
+    000000
+```
+
+Container (hex):
+
+```text
+    504344320043000000d1000000fd377a585a0000016922de3602002101180000
+    0047583a43e000d0004c5d0000e024e894e7a3aac71c2b3079717abf600a76f1
+    2b4e690c31bb11048702c7abe9eda3ea83ff806c386956f7fd9c5b7f57c03fd2
+    6998f74621f61ecc99f97d4f652ec3251de9ad082b7f4a00001e66d7da000164
+    d1010000001da8195c3e300d8b020000000001595a
+```
+
+
 ## Cross-references
 
 - [`bit-level/60-ml-xform-container.md`](../bit-level/60-ml-xform-container.md)
   — `MLF1` container, canonical payload, segment table
 - [`bit-level/61-precomp-deflate-container.md`](../bit-level/61-precomp-deflate-container.md)
-  — `PCD1`/`PCD2` payload, exact and predictor metadata
+  — `PCD1`/`PCD2` payload, exact, predictor and re-encoder metadata
 - [`bit-level/62-precomp-jpeg-container.md`](../bit-level/62-precomp-jpeg-container.md)
   — `PCJ1`/`PCJ2`/`PCJ3` payloads and arithmetic stream
 - [`registries/11-codec.md`](../registries/11-codec.md) — codec ids
