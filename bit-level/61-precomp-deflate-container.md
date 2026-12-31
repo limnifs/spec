@@ -22,7 +22,7 @@ bit-exactly from its raw bytes and metadata and re-inserts it into the
 skeleton (the original bytes minus the DEFLATE spans). The output is the
 exact input block, so drop identity (`BLAKE3(plaintext)`) is unchanged.
 
-Two metadata layouts exist, selected per stream:
+Three metadata layouts exist, selected per stream:
 
 - **exact** (`PCD1`, and `PCD2` `meta_mode = 0`): the columnar token
   streams — every literal run length, match length code and distance of
@@ -31,7 +31,12 @@ Two metadata layouts exist, selected per stream:
   predictor replays over the stream's decoded bytes and only the
   **deviations** from its token stream are stored. A stream produced by
   a predictor configuration typically matches it with zero deviations,
-  so its metadata collapses to the verbatim block headers.
+  so its metadata collapses to the verbatim block headers;
+- **re-encoder** (`PCD2` `meta_mode = 2`, limnifs/limnifs#657): for a
+  stream the predictor reproduced with zero deviations, a byte-exact
+  zlib encoder (the same parse plus zlib's block/Huffman coding) is
+  re-run at decode time from the decoded bytes, so the per-stream
+  metadata collapses to a single zlib configuration id byte.
 
 ## Container `PCD1` / `PCD2`
 
@@ -137,8 +142,8 @@ repeat n_streams times:
   the two pools; any in-bounds range is valid (the encoder writes
   sequential, disjoint ranges). `raw_len`/`meta_len` may be 0.
 - `meta_mode` (PCD2 only) is `0` = exact token metadata, `1` = predictor
-  deviations. Any other value is invalid. In `PCD1` every stream has
-  exact metadata.
+  deviations, `2` = re-encoder configuration. Any other value is
+  invalid. In `PCD1` every stream has exact metadata.
 
 ### Reconstructing the plaintext
 
@@ -384,10 +389,62 @@ blocks: `p` MUST equal the raw-pool length, all deviation regions MUST
 be fully consumed, and the stream is finished with `tail_pad` exactly
 as in exact mode.
 
+## Re-encoder metadata (`PCD2` `meta_mode = 2`)
+
+```text
+u8 config_id                           // 1..=15 (same id space as predictor_id)
+```
+
+The metadata blob MUST be exactly one byte. `config_id` names a zlib
+configuration from the [Predictor configurations](#predictor-configurations)
+table (the same wire ids as `predictor_id`: the parse parameters and the
+zlib level/strategy pair).
+
+**Rebuild.** The decoder runs the byte-exact zlib re-encoder for
+`config_id` over the stream's raw-pool bytes and takes its output as
+the stream bytes. The re-encoder is the complete zlib encoder for that
+configuration with `windowBits = 15`, `memLevel = 8`:
+
+1. **LZ77 parse** — the same predictor token stream as `meta_mode = 1`
+   (zlib `deflate_slow` for levels 4–9, `deflate_fast` for levels 1–3,
+   `Z_DEFAULT_STRATEGY` or `Z_FILTERED` per the table).
+2. **Block buffering** — symbols are tallied until `lit_bufsize − 1`
+   = 16 383 tokens (`lit_bufsize = 1 << (memLevel + 6)`); the block is
+   flushed at that symbol count and a final block is flushed with
+   BFINAL = 1 (possibly an empty final block when the last tally full
+   coincided with the end of input).
+3. **Huffman trees** — canonical literal/length and distance trees
+   built from symbol frequencies the way zlib's `trees.c` does: a
+   binary heap ordered by `(frequency, depth)` (`build_tree`),
+   length assignment with the `MAX_BITS = 15` overflow repair
+   (`gen_bitlen`), and bit-reversed canonical codes (`gen_codes`). An
+   empty tree forces two singleton symbols; the end-of-block symbol
+   256 always has frequency 1.
+4. **Block header** — the code-length tree built by `scan_tree` /
+   `send_tree` run-length coding (symbols 16 = repeat previous 3–6,
+   17 = zeros 3–10, 18 = zeros 11–138), with `build_bl_tree`'s
+   bit-length order `[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]`.
+5. **Block type choice** (`_tr_flush_block`) — stored when
+   `stored_len + 4 <= min(opt_lenb, static_lenb)` (4 = LEN/NLEN and
+   byte alignment), else static Huffman when `static_lenb == opt_lenb`,
+   else dynamic Huffman. `opt_lenb = (opt_len + 3 + 7) >> 3`,
+   `static_lenb = (static_len + 3 + 7) >> 3`.
+6. **Bit output** — zlib's 16-bit LSB-first `bi_buf` writer; stored
+   blocks byte-align, write `LEN`/`NLEN` (`u16` LE) and the raw bytes;
+   the final block is byte-aligned (`bi_windup`) with zero padding bits.
+
+The re-encoded stream length MUST equal `stream_len` (the sum of the
+stream's slice lengths). The encoder enforces the byte-exact gate
+before writing: it runs the re-encoder for the zero-deviation
+configuration and selects `meta_mode = 2` only when the output equals
+the original DEFLATE stream bytes; otherwise the predictor metadata
+(`meta_mode = 1`) or exact metadata (`meta_mode = 0`) is used.
+
 ## Byte-exact rebuild rule
 
-Both metadata modes rebuild the DEFLATE stream by re-emitting it from
-its description with the LSB-first bit writer:
+Modes 0 and 1 rebuild the DEFLATE stream by re-emitting it from its
+description with the LSB-first bit writer; mode 2 rebuilds it by
+re-running the zlib re-encoder above from the raw-pool bytes:
 
 - block header bits (`packed`, `nbits`) are copied verbatim;
 - stored blocks write `LEN = stored_len` (`u16` LE) and `NLEN = !LEN`
@@ -444,7 +501,11 @@ writer falls back to its normal codecs.
   keeping the smallest predictor metadata that is strictly smaller
   than the exact metadata and the incumbent. A candidate that
   reproduces the whole token stream with zero deviations short-circuits
-  the search. **Only if the predictor metadata is strictly smaller than
+  the search. When such a zero-deviation configuration exists, the
+  encoder runs the re-encoder with it; if its output equals the
+  original stream bytes, the stream gets `meta_mode = 2` with the
+  one-byte `config_id` (always smaller than any other metadata).
+  Otherwise **only if the predictor metadata is strictly smaller than
   the exact metadata (raw bytes, before XZ)** is the stream's
   `meta_mode` set to 1; a tie keeps exact (`meta_mode = 0`).
 - **Container choice.** The current encoder always emits `PCD2`; `PCD1`
@@ -465,7 +526,7 @@ writer falls back to its normal codecs.
 4. Stream table: `n_streams <= payload_len + 1`; per stream
    `1 <= n_slices <= payload_len`; every `slice_len > 0`;
    `slice_offset + slice_len <= plaintext_len`; a stream's slices
-   ascending and non-overlapping. `PCD2`: `meta_mode` in `{0, 1}`.
+   ascending and non-overlapping. `PCD2`: `meta_mode` in `{0, 1, 2}`.
 5. Σ slice lengths `<= plaintext_len`; the body after the stream table
    MUST have length exactly
    `skeleton_len + Σ raw_len + Σ meta_len`.
@@ -490,14 +551,17 @@ writer falls back to its normal codecs.
    metadata; the predictor MUST supply a token for every recorded
    token; all deviation regions, the raw pool and the rebuild are fully
    consumed; the rebuilt length equals the sum of slice lengths.
-9. Any truncated read, overflow, out-of-range varint, or unknown
+9. Re-encoder metadata: `meta_len` MUST be 1; `config_id` in
+   `1..=15`; the re-encoded stream length MUST equal the sum of slice
+   lengths.
+10. Any truncated read, overflow, out-of-range varint, or unknown
    metadata mode is `Corrupt`.
 
 ## Determinism
 
 Given the same plaintext and the same XZ tunables, the container bytes
 are a pure function of the input: stream scanning and candidate order
-are deterministic, each stream's metadata layout and predictor
+are deterministic, each stream's metadata layout and predictor/re-encoder
 configuration are chosen by the fixed rules above (strictly-smaller
 comparison, fixed search order, ties keep exact), and the outer XZ
 stream is deterministic. The codec has no knobs of its own; the
@@ -509,5 +573,5 @@ profile's XZ tunables apply only to the outer XZ stream.
 - [`57-text-xform-container.md`](57-text-xform-container.md) — the same
   `13 + xz stream` container shape
 - [`C-codec-container-vectors.md`](../appendices/C-codec-container-vectors.md)
-  — pinned `PCD1`, `PCD2` mode-0 and mode-1 vectors
-- limnifs/limnifs#562, #614, #635 — implementation and measurements
+  — pinned `PCD1`, `PCD2` mode-0, mode-1 and mode-2 vectors
+- limnifs/limnifs#562, #614, #635, #657 — implementation and measurements
