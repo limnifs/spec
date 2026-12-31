@@ -64,6 +64,7 @@ owning Layer 2 section and to the relevant registry.
 | [61-precomp-deflate-container.md](61-precomp-deflate-container.md) | precomp-deflate container (`PCD1`/`PCD2`), codec `0x36` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [62-precomp-jpeg-container.md](62-precomp-jpeg-container.md) | precomp-jpeg container (`PCJ1`/`PCJ2`/`PCJ3`), codec `0x37` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [63-ml-tensor-delta-container.md](63-ml-tensor-delta-container.md) | ml-tensor-delta container (`MTD1`), codec `0x39` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
+| [64-precomp-deflate-lw-container.md](64-precomp-deflate-lw-container.md) | precomp-deflate-lw container (`PDL1`), codec `0x3A` (§3 drop store payload) | [`registries/11-codec.md`](../registries/11-codec.md) |
 | [33-inode.md](33-inode.md) | inode record (§4.1) | `wire-format/22-metadata.md` |
 | [34-directory-node.md](34-directory-node.md) | directory node (§4.2) leaf layout | `wire-format/22-metadata.md` |
 | [47-metadata-blob.md](47-metadata-blob.md) | metadata blob (§4: inodes + dir nodes) | `wire-format/22-metadata.md` |
