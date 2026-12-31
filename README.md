@@ -135,6 +135,9 @@ can run conformance.
   walkthroughs (single image, delta chain, encrypted, EC).
 - [appendices/A-references.md](appendices/A-references.md) — RFCs, papers, specs.
 - [appendices/B-change-log.md](appendices/B-change-log.md) — spec version history.
+- [appendices/C-codec-container-vectors.md](appendices/C-codec-container-vectors.md) — pinned
+  codec container vectors for `0x35` (`MLF1`), `0x36` (`PCD1`/`PCD2`) and `0x37`
+  (`PCJ1`/`PCJ2`/`PCJ3`).
 
 ## Deprecated
 
