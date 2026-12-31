@@ -66,10 +66,11 @@ the representation pipeline (codec inverse, AEAD open, EC
 reconstruct). Readers use this to size the destination buffer; no
 in-band length framing is required.
 
-Maximum value: `u32::MAX` ≈ 4 GiB. The spec constrains drop sizes
-to the FastCDC chunk size ceiling (typically 4 MiB for content-defined
-chunking or 64 MiB for fixed-size chunking); readers SHOULD reject
-values exceeding the configured ceiling as `Corrupt`.
+Maximum value: `u32::MAX` ≈ 4 GiB. The spec constrains typical drop
+sizes to the FastCDC chunk size ceiling (typically 4 MiB for
+content-defined chunking, or 64 MiB for fixed-size chunking and solid
+groups); readers SHOULD reject values exceeding the configured ceiling
+(default 128 MiB) as `Corrupt`.
 
 ### representation (bytes 36..39, 3 bytes)
 
@@ -154,7 +155,14 @@ A `DropRecord` is structurally valid iff:
 1c. If `flags` bit0 (SEEKABLE) is set, `dict_id` is 0xFF. Otherwise
     `UnsupportedFeature`.
 2. `plaintext_len` does not exceed the configured drop-size ceiling
-   (default 64 MiB). Otherwise `Corrupt`.
+   (default 128 MiB). Otherwise `Corrupt`. Writers SHOULD keep drops
+   at or below 64 MiB unless explicitly configured for a larger drop;
+   built-in profiles emit drops no larger than 64 MiB. Images with
+   drops above 64 MiB need a reader configured with the raised
+   ceiling: readers with the 128 MiB default decode them, while
+   readers limited to the earlier 64 MiB default reject them as
+   `Corrupt`. Readers with the raised ceiling decode all images
+   written under the 64 MiB default.
 3. `representation.aead` is `0x00` if the slab's `crypto_hint` is
    `0x00` (plaintext slab). Mismatch: `Corrupt`.
 4. `representation.ec` is `0x00` if the slab's `ec_descriptor` is
