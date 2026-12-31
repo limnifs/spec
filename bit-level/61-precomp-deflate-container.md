@@ -313,9 +313,10 @@ modulo the window (`0x7FFF`). The predictor produces tokens
 
 The details an independent implementation must reproduce:
 
-- A position at absolute offset 0 is never a match source: a hash
-  chain head of 0 means "none" (zlib's `NIL`), and chains are limited to
-  positions `> 0` and `>= p − MAX_DIST`.
+- A position at absolute offset 0 is never a match source: hash-chain
+  head entries are absolute positions or the sentinel `NIL = -1` (no
+  entry; the chain is followed only for head positions `> 0`), and
+  chains are limited to positions `> 0` and `>= p − MAX_DIST`.
 - Match search returns the longest match (`3..=258`), stopping early at
   `nice_len`; chain depth is bounded by `max_chain` and chains shorter
   than `good_len` are searched further (zlib `configuration_table`

@@ -284,21 +284,26 @@ and byte-reproducible. Probabilities are 12-bit fixed-point values
   If `low32 < 0xFF00_0000` or `carry != 0`: let `temp = cache`; for
   `cache_size` bytes: push `temp + carry` (mod 256), `temp = 0xFF`;
   then `cache = low32 >> 24`. In both cases `cache_size += 1` and
-  `low = (low32 << 8)`.
+  `low = (low32 << 8) mod 2^32` (the shift is a 32-bit truncating
+  shift on `low32`, so `low` is back in `0..2^32` after every call).
 - `finish()`: call `shift_low()` five times; the output vector is the
   stream. (Because the initial cache is 0 and `cache_size = 1`, the
   stream begins with a `0x00` lead byte.)
 
 **Range decoder:**
 
-- state: `range = 0xFFFF_FFFF`, `code = 0`, `pos = 0`, `overread = 0`.
-  Initialise with five bytes: for 5 iterations
-  `code = (code << 8) | next_byte()`. `next_byte()` returns the next
-  byte, or 0 past the end while incrementing `overread`.
+- state: `range: u32 = 0xFFFF_FFFF`, `code: u32 = 0`, `pos = 0`,
+  `overread = 0`. `code` is a 32-bit unsigned value: every shift or
+  update below wraps modulo `2^32` (the initial five-byte load keeps
+  only the last four bytes). Initialise with five bytes: for 5
+  iterations `code = ((code << 8) | next_byte()) mod 2^32`. `next_byte()`
+  returns the next byte, or 0 past the end while incrementing
+  `overread`.
 - `decode_bit(prob0)`: `bound = (range >> 12) × prob0`; if
   `code < bound` then `bit = 0; range = bound`, else `bit = 1;
   code -= bound; range -= bound`. Then while `range < 2^24`:
-  `range <<= 8; code = (code << 8) | next_byte()`. Return `bit`.
+  `range <<= 8` (mod `2^32`);
+  `code = ((code << 8) | next_byte()) mod 2^32`. Return `bit`.
 - The decoder MUST fault when a bit is decoded after an overread (the
   zero-filled lookahead ran past the stream), when the decision count
   exceeds `arith_len × 8 × 64 + 1,048,576`, or on any model fault below.
