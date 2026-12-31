@@ -1,7 +1,7 @@
 # C — Codec container vectors
 
 **Status:** pinned conformance vectors for the experimental codec
-containers in [`bit-level/57`](../bit-level/57-text-xform-container.md)
+containers in [`bit-level/60`](../bit-level/60-ml-xform-container.md)
 through [`bit-level/62`](../bit-level/62-precomp-jpeg-container.md).
 
 Each vector is a complete codec payload (`compressed` bytes of the drop
